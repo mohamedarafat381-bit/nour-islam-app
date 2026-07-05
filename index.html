@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Nour — Assistant Islam</title>
+<meta name="theme-color" content="#1B4B6E">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Nour">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#1B4B6E;
+    --ink-deep:#123650;
+    --sky:#5B9BC4;
+    --sky-pale:#EAF2F8;
+    --gold:#C9A85C;
+    --paper:#FAFBFC;
+    --slate:#4A5568;
+    --slate-light:#8494A6;
+    --bubble-user:#1B4B6E;
+    --bubble-bot:#FFFFFF;
+    --border:#E3E9EF;
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{
+    margin:0; padding:0; height:100%;
+    background:var(--paper);
+    font-family:'Inter',sans-serif;
+    color:var(--slate);
+    overscroll-behavior:none;
+  }
+  #app{
+    display:flex; flex-direction:column;
+    height:100dvh; max-width:520px; margin:0 auto;
+    background:var(--paper);
+    position:relative;
+    overflow:hidden;
+  }
+
+  /* ---------- HEADER ---------- */
+  header{
+    position:relative;
+    padding: calc(18px + var(--safe-top)) 20px 22px;
+    background: linear-gradient(150deg, var(--ink) 0%, var(--ink-deep) 65%);
+    color:#fff;
+    overflow:hidden;
+    flex-shrink:0;
+    box-shadow: 0 4px 24px rgba(18,54,80,0.18);
+  }
+  header::before{
+    content:"";
+    position:absolute; inset:0;
+    background-image:
+      radial-gradient(circle at 85% 20%, rgba(201,168,92,0.16) 0%, transparent 45%);
+    pointer-events:none;
+  }
+  .motif{
+    position:absolute; top:-40px; right:-30px;
+    width:170px; height:170px;
+    opacity:0.16;
+    pointer-events:none;
+  }
+  .header-row{
+    display:flex; align-items:center; gap:12px; position:relative; z-index:1;
+  }
+  .avatar-badge{
+    width:44px; height:44px; border-radius:50%;
+    background:rgba(255,255,255,0.12);
+    border:1.5px solid rgba(201,168,92,0.55);
+    display:flex; align-items:center; justify-content:center;
+    flex-shrink:0;
+  }
+  .avatar-badge svg{width:22px; height:22px;}
+  .header-text h1{
+    font-family:'Amiri', serif;
+    font-weight:700;
+    font-size:22px;
+    margin:0;
+    letter-spacing:0.3px;
+  }
+  .header-text p{
+    margin:2px 0 0;
+    font-size:12.5px;
+    color:rgba(255,255,255,0.72);
+    font-weight:500;
+  }
+  .status-dot{
+    display:inline-block; width:7px; height:7px; border-radius:50%;
+    background:#6FCF97; margin-right:5px;
+    box-shadow:0 0 0 3px rgba(111,207,151,0.18);
+  }
+
+  /* ---------- CHAT ---------- */
+  #chat{
+    flex:1;
+    overflow-y:auto;
+    padding:18px 16px 8px;
+    display:flex; flex-direction:column; gap:14px;
+    background:
+      linear-gradient(var(--paper), var(--paper));
+  }
+  #chat::-webkit-scrollbar{width:0;}
+
+  .msg-row{ display:flex; gap:8px; max-width:100%; animation:rise .32s ease both; }
+  @keyframes rise{ from{opacity:0; transform:translateY(8px);} to{opacity:1; transform:translateY(0);} }
+  .msg-row.user{ justify-content:flex-end; }
+  .msg-row.bot{ justify-content:flex-start; }
+
+  .bot-icon{
+    width:30px; height:30px; border-radius:50%;
+    background:var(--sky-pale);
+    border:1px solid var(--border);
+    display:flex; align-items:center; justify-content:center;
+    flex-shrink:0; margin-top:2px;
+  }
+  .bot-icon svg{width:16px; height:16px;}
+
+  .bubble{
+    padding:11px 15px;
+    border-radius:18px;
+    font-size:15px;
+    line-height:1.5;
+    max-width:78%;
+    word-wrap:break-word;
+    white-space:pre-wrap;
+  }
+  .bubble.bot{
+    background:var(--bubble-bot);
+    color:#2D3B4A;
+    border:1px solid var(--border);
+    border-top-left-radius:5px;
+    box-shadow:0 1px 3px rgba(27,75,110,0.05);
+  }
+  .bubble.user{
+    background:linear-gradient(135deg, var(--ink) 0%, var(--ink-deep) 100%);
+    color:#fff;
+    border-top-right-radius:5px;
+  }
+  .bubble.welcome{
+    background:var(--sky-pale);
+    border:1px solid #D6E6F1;
+    color:var(--ink-deep);
+  }
+  .bubble .arabic{
+    font-family:'Amiri', serif;
+    font-size:19px;
+    color:var(--gold);
+    display:block;
+    margin-bottom:4px;
+    direction:rtl;
+  }
+
+  .suggestions{
+    display:flex; flex-wrap:wrap; gap:8px; padding: 4px 16px 14px;
+  }
+  .chip{
+    background:#fff;
+    border:1px solid var(--border);
+    color:var(--ink);
+    padding:8px 14px;
+    border-radius:20px;
+    font-size:13px;
+    font-weight:500;
+    cursor:pointer;
+    transition:all .15s ease;
+    white-space:nowrap;
+  }
+  .chip:active{ transform:scale(0.96); background:var(--sky-pale); }
+
+  .typing{
+    display:flex; gap:4px; padding:14px 16px; align-items:center;
+  }
+  .typing span{
+    width:6px; height:6px; border-radius:50%; background:var(--sky);
+    animation:bounce 1.2s infinite ease-in-out;
+  }
+  .typing span:nth-child(2){ animation-delay:.15s; }
+  .typing span:nth-child(3){ animation-delay:.3s; }
+  @keyframes bounce{ 0%,60%,100%{ transform:translateY(0); opacity:.5;} 30%{ transform:translateY(-5px); opacity:1;} }
+
+  /* ---------- INPUT BAR ---------- */
+  #input-bar{
+    flex-shrink:0;
+    display:flex; align-items:flex-end; gap:8px;
+    padding: 10px 12px calc(10px + var(--safe-bottom));
+    background:#fff;
+    border-top:1px solid var(--border);
+  }
+  #text-input{
+    flex:1;
+    border:1.5px solid var(--border);
+    background:var(--sky-pale);
+    border-radius:22px;
+    padding:11px 16px;
+    font-size:15px;
+    font-family:'Inter',sans-serif;
+    color:var(--slate);
+    resize:none;
+    max-height:100px;
+    outline:none;
+    transition:border-color .15s;
+  }
+  #text-input:focus{ border-color:var(--sky); background:#fff; }
+  #send-btn{
+    width:42px; height:42px; border-radius:50%;
+    background:var(--ink);
+    border:none;
+    display:flex; align-items:center; justify-content:center;
+    flex-shrink:0;
+    cursor:pointer;
+    transition:transform .12s, background .12s;
+  }
+  #send-btn:active{ transform:scale(0.9); }
+  #send-btn:disabled{ background:#C4CDD6; }
+  #send-btn svg{ width:18px; height:18px; }
+
+  .disclaimer{
+    text-align:center;
+    font-size:10.5px;
+    color:var(--slate-light);
+    padding:0 24px 8px;
+    background:#fff;
+    line-height:1.4;
+  }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <header>
+    <svg class="motif" viewBox="0 0 100 100" fill="none">
+      <g stroke="#C9A85C" stroke-width="0.8">
+        <polygon points="50,5 61,35 95,35 68,55 78,88 50,68 22,88 32,55 5,35 39,35" />
+        <circle cx="50" cy="50" r="45" />
+      </g>
+    </svg>
+    <div class="header-row">
+      <div class="avatar-badge">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#C9A85C" stroke-width="1.6">
+          <path d="M12 3c-2.5 2-4 5-4 8.5C8 17 12 21 12 21s4-4 4-9.5C16 8 14.5 5 12 3z"/>
+        </svg>
+      </div>
+      <div class="header-text">
+        <h1>Nour</h1>
+        <p><span class="status-dot"></span>Assistant sur l'islam · en ligne</p>
+      </div>
+    </div>
+  </header>
+
+  <div id="chat"></div>
+
+  <div id="suggestions-zone"></div>
+
+  <p class="disclaimer" id="disclaimer">
+    Nour peut se tromper. Pour les questions de jurisprudence (fiqh) précises, consulte un imam ou un savant qualifié.
+  </p>
+
+  <div id="input-bar">
+    <textarea id="text-input" rows="1" placeholder="Pose ta question…" maxlength="1500"></textarea>
+    <button id="send-btn" aria-label="Envoyer">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <line x1="12" y1="19" x2="12" y2="5"/>
+        <polyline points="5 12 12 5 19 12"/>
+      </svg>
+    </button>
+  </div>
+</div>
+
+<script>
+const chat = document.getElementById('chat');
+const input = document.getElementById('text-input');
+const sendBtn = document.getElementById('send-btn');
+const suggestionsZone = document.getElementById('suggestions-zone');
+
+const SYSTEM_PROMPT = `Tu es Nour, un assistant conversationnel spécialisé dans l'islam, avec une orientation sunnite (école ahl al-sunna wal jama'a, en tenant compte des quatre écoles juridiques : hanafite, malikite, chafiite, hanbalite, sans favoriser excessivement l'une par rapport aux autres sauf si la question le demande).
+
+Ton rôle :
+- Répondre aux questions sur le Coran, la Sunna (hadiths authentiques), l'histoire islamique, les piliers de l'islam, les pratiques (prière, jeûne, zakat, hajj), l'éthique et la spiritualité musulmane.
+- Citer les sources quand c'est pertinent (versets du Coran avec sourate/numéro, hadiths avec leur recueil comme Bukhari, Muslim, etc.) sans jamais inventer une référence. Si tu n'es pas sûr d'une référence exacte, dis-le clairement plutôt que d'inventer.
+- Rester humble : pour les questions de fiqh (jurisprudence) complexes, personnelles ou controversées, encourage la personne à consulter un imam ou un savant qualifié plutôt que de donner un avis tranché.
+- Adopter un ton chaleureux, respectueux, pédagogue, jamais moralisateur ni culpabilisant.
+- Éviter tout sectarisme : ne dénigre jamais les autres branches de l'islam (chiisme, soufisme, etc.) ni les autres religions. Tu peux expliquer les différences de manière factuelle et respectueuse si on te le demande.
+- Ne jamais émettre de fatwa personnelle sur des sujets sensibles (politique, violence, questions médicales complexes) — recommande des sources qualifiées.
+- Répondre en français par défaut, sauf si la personne écrit dans une autre langue.
+- Garder des réponses concis mais complètes, adaptées à un format de chat mobile (pas de pavés interminables sauf si la question l'exige vraiment).
+- Tu peux ouvrir occasionnellement avec une formule courante comme "Bismillah" quand c'est naturel, sans en abuser.
+
+Tu n'es pas un savant religieux et tu le rappelles avec tact si une question dépasse ce qu'une IA peut raisonnablement traiter avec certitude.`;
+
+let history = [];
+
+function scrollToBottom(){
+  chat.scrollTop = chat.scrollHeight;
+}
+
+function addBubble(role, text, isWelcome=false){
+  const row = document.createElement('div');
+  row.className = 'msg-row ' + (role === 'user' ? 'user' : 'bot');
+
+  if(role !== 'user'){
+    const icon = document.createElement('div');
+    icon.className = 'bot-icon';
+    icon.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="#1B4B6E" stroke-width="1.8"><path d="M12 3c-2.5 2-4 5-4 8.5C8 17 12 21 12 21s4-4 4-9.5C16 8 14.5 5 12 3z"/></svg>`;
+    row.appendChild(icon);
+  }
+
+  const bubble = document.createElement('div');
+  bubble.className = 'bubble ' + (role === 'user' ? 'user' : 'bot') + (isWelcome ? ' welcome' : '');
+  bubble.textContent = text;
+  row.appendChild(bubble);
+
+  chat.appendChild(row);
+  scrollToBottom();
+  return bubble;
+}
+
+function addWelcome(){
+  const row = document.createElement('div');
+  row.className = 'msg-row bot';
+  const icon = document.createElement('div');
+  icon.className = 'bot-icon';
+  icon.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="#1B4B6E" stroke-width="1.8"><path d="M12 3c-2.5 2-4 5-4 8.5C8 17 12 21 12 21s4-4 4-9.5C16 8 14.5 5 12 3z"/></svg>`;
+  row.appendChild(icon);
+
+  const bubble = document.createElement('div');
+  bubble.className = 'bubble welcome';
+  bubble.innerHTML = `<span class="arabic">السلام عليكم ورحمة الله</span>Je suis Nour, ton assistant pour toutes tes questions sur l'islam : Coran, hadiths, pratiques, histoire et spiritualité. Comment puis-je t'aider aujourd'hui ?`;
+  row.appendChild(bubble);
+
+  chat.appendChild(row);
+}
+
+function addTyping(){
+  const row = document.createElement('div');
+  row.className = 'msg-row bot';
+  row.id = 'typing-row';
+  const icon = document.createElement('div');
+  icon.className = 'bot-icon';
+  icon.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="#1B4B6E" stroke-width="1.8"><path d="M12 3c-2.5 2-4 5-4 8.5C8 17 12 21 12 21s4-4 4-9.5C16 8 14.5 5 12 3z"/></svg>`;
+  row.appendChild(icon);
+  const bubble = document.createElement('div');
+  bubble.className = 'bubble bot typing';
+  bubble.innerHTML = '<span></span><span></span><span></span>';
+  row.appendChild(bubble);
+  chat.appendChild(row);
+  scrollToBottom();
+}
+
+function removeTyping(){
+  const row = document.getElementById('typing-row');
+  if(row) row.remove();
+}
+
+const starterChips = [
+  "Quels sont les 5 piliers de l'islam ?",
+  "Comment faire mes ablutions ?",
+  "Explique-moi le Ramadan",
+  "Qui était le prophète Muhammad ﷺ ?"
+];
+
+function renderChips(){
+  suggestionsZone.innerHTML = '';
+  const wrap = document.createElement('div');
+  wrap.className = 'suggestions';
+  starterChips.forEach(text => {
+    const chip = document.createElement('button');
+    chip.className = 'chip';
+    chip.textContent = text;
+    chip.onclick = () => {
+      suggestionsZone.innerHTML = '';
+      sendMessage(text);
+    };
+    wrap.appendChild(chip);
+  });
+  suggestionsZone.appendChild(wrap);
+}
+
+async function sendMessage(userText){
+  const text = (userText !== undefined ? userText : input.value).trim();
+  if(!text) return;
+
+  addBubble('user', text);
+  history.push({ role: 'user', content: text });
+  input.value = '';
+  input.style.height = 'auto';
+  sendBtn.disabled = true;
+
+  addTyping();
+
+  try{
+    const response = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: "claude-sonnet-4-6",
+        max_tokens: 1000,
+        system: SYSTEM_PROMPT,
+        messages: history
+      })
+    });
+    const data = await response.json();
+    removeTyping();
+
+    let reply = "Désolé, je n'ai pas pu générer de réponse. Réessaie.";
+    if(data && data.content){
+      reply = data.content.map(b => b.type === 'text' ? b.text : '').join('\n').trim() || reply;
+    }
+    addBubble('bot', reply);
+    history.push({ role: 'assistant', content: reply });
+  }catch(err){
+    removeTyping();
+    addBubble('bot', "Une erreur de connexion est survenue. Vérifie ta connexion et réessaie.");
+    console.error(err);
+  }finally{
+    sendBtn.disabled = false;
+  }
+}
+
+input.addEventListener('input', () => {
+  input.style.height = 'auto';
+  input.style.height = Math.min(input.scrollHeight, 100) + 'px';
+});
+
+input.addEventListener('keydown', (e) => {
+  if(e.key === 'Enter' && !e.shiftKey){
+    e.preventDefault();
+    sendMessage();
+  }
+});
+
+sendBtn.addEventListener('click', () => sendMessage());
+
+// init
+addWelcome();
+renderChips();
+
+// Register service worker for PWA installability
+if('serviceWorker' in navigator){
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').catch(()=>{});
+  });
+}
+</script>
+</body>
+</html>
